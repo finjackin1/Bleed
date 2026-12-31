@@ -1,4 +1,4 @@
-//! Captura do monitor principal pela DXGI Desktop Duplication. A GPU reduz a imagem a 1/16 e só isso vem para a CPU.
+//! Captura do monitor da fita pela DXGI Desktop Duplication. A GPU reduz a imagem a 1/16 e só isso vem para a CPU.
 //! O d3d11.dll só é carregado no primeiro uso: com as cores do Windows, o programa continua minúsculo.
 //! COM por tabela de funções; os índices são os da vtable do d3d11.h e do dxgi1_2.h.
 use crate::{Guid, H, LoadLibraryW, GetProcAddress};
@@ -37,7 +37,8 @@ pub enum Leitura { Nova, Igual, Caiu }
 // a ordem importa: solta de cima para baixo, o dispositivo por último
 pub struct Captura { srv: Com, tex: Com, leve: Com, dup: Com, ctx: Com, dev: Com, l: u32, a: u32 }
 impl Captura {
-    pub unsafe fn abrir() -> Option<Self> {
+    /// `monitor` é o HMONITOR escolhido.
+    pub unsafe fn abrir(monitor: H) -> Option<Self> {
         unsafe {
             const DLL: [u16; 10] = { let s = b"d3d11.dll\0"; let mut w = [0; 10]; let mut k = 0; while k < 10 { w[k] = s[k] as u16; k += 1; } w };
             type Criar = unsafe extern "system" fn(H, i32, H, u32, *const u32, u32, u32, *mut H, *mut i32, *mut H) -> i32;
@@ -57,8 +58,8 @@ impl Captura {
                 if com!(placa.0, 7, (u32, *mut H) -> i32, i, &mut p) < 0 { return None; } // EnumOutputs
                 let s = Com(p);
                 let mut d = [0u32; 24];
-                com!(s.0, 7, (*mut u32) -> i32, d.as_mut_ptr()); // GetDesc: o retângulo começa no byte 64
-                if d[16] == 0 && d[17] == 0 && d[20] != 0 { break s; } // o principal fica em (0, 0)
+                com!(s.0, 7, (*mut u32) -> i32, d.as_mut_ptr()); // GetDesc: o HMONITOR está no byte 88
+                if d[20] != 0 && (d[22] as usize | (d[23] as usize) << 32) == monitor as usize { break s; }
                 i += 1;
             };
             if com!(qual(saida.0, &SAIDA1)?.0, 22, (H, *mut H) -> i32, dev.0, &mut p) < 0 { return None; } // DuplicateOutput

@@ -8,7 +8,9 @@ A cor da tela vaza para a parede: a fita de LED atrás do monitor acompanha a im
 
 ## O que ele faz
 
-- Segue as cores da borda do monitor principal, a até 60 quadros por segundo.
+- Segue as cores da borda da tela, a até 60 quadros por segundo.
+- Acha sozinho o monitor de 27", pelo tamanho que ele informa ao Windows, mesmo que não seja o principal.
+- Apaga a fita quando esse monitor sai de uso ou é desligado, e acende quando ele volta. Desligado no botão, depende de o monitor responder pelo cabo (DDC/CI).
 - **Modos:** Filme (suave), Jogo (rápido) e Vivo (cor forte).
 - **Cena escura:** apaga a fita ou deixa uma luz fraquinha.
 - **Cor da parede:** compensa a parede que não é branca.

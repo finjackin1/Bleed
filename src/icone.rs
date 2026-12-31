@@ -1,6 +1,6 @@
 //! Ícone perto do relógio com o menu dos modos. Roda em uma thread própria que só acorda quando alguém clica.
 //! As escolhas ficam em HKCU\Software\Bleed.
-use crate::{AVISO, H, SetEvent};
+use crate::{AVISO, H, SetEvent, monitor};
 use core::{mem::{size_of, zeroed}, ptr::{null, null_mut}, sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering::{Relaxed, SeqCst}}};
 
 /// 0 filme, 1 jogo, 2 vivo.
@@ -154,6 +154,7 @@ unsafe extern "system" fn janela(j: H, m: u32, w: usize, l: isize) -> isize {
             0x16 if w != 0 => { SAIR.store(true, Relaxed); SetEvent(AVISO.load(Relaxed)); Sleep(4000); }
             _ if m != 0 && m == VOLTOU.load(Relaxed) => atualizar(j),
             ATUALIZAR => atualizar(j),
+            0x7E => { monitor::MUDOU.store(true, SeqCst); SetEvent(AVISO.load(Relaxed)); } // WM_DISPLAYCHANGE
             _ => return DefWindowProcW(j, m, w, l),
         }
     }
@@ -165,7 +166,7 @@ unsafe fn menu(j: H) {
         let m = CreatePopupMenu();
         let atual = MODO.load(Relaxed);
         let marca = |sim: bool| if sim { 8 } else { 0 };
-        AppendMenuW(m, 2, 0, w!("Ao seguir a tela"));
+        AppendMenuW(m, 2, 0, if monitor::em_uso() { w!("Ao seguir a tela") } else { w!("Fita apagada: monitor de 27\" desligado") });
         AppendMenuW(m, marca(atual == 0), 1, w!("Filme (suave)"));
         AppendMenuW(m, marca(atual == 1), 2, w!("Jogo (rápido)"));
         AppendMenuW(m, marca(atual == 2), 3, w!("Vivo (cor forte)"));

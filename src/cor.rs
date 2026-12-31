@@ -1,6 +1,8 @@
 //! Cores e protocolo da fita Robobloq, sem alocar e sem biblioteca padrão.
 #![cfg_attr(not(test), no_std)]
 
+pub mod edid;
+
 /// LIMITE SEGURO da fita: 200 já travou a controladora por horas. Não aumente.
 pub const LEDS: usize = 65;
 /// Percurso da fita: LED 1 embaixo à direita, sobe a direita, topo da direita para a esquerda, desce a esquerda.

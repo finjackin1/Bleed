@@ -14,6 +14,7 @@ use cor::{Cores, ESTADO, PACOTE, Tela};
 mod captura;
 mod desenho;
 mod icone;
+mod monitor;
 
 #[panic_handler]
 fn panico(_: &core::panic::PanicInfo) -> ! { unsafe { ExitProcess(3) } }
@@ -184,7 +185,9 @@ pub unsafe extern "system" fn inicio() -> ! {
         let assinante = Assinante { f: ao_mudar_tela, ctx: null_mut() };
         PowerSettingRegisterNotification(&TELA, 2, &assinante, &mut h);
 
+        monitor::abrir();
         icone::abrir();
+        let mut alvo: H = null_mut(); // o monitor da fita
         let mut pacote = [0u8; PACOTE];
         let mut cores: Cores = [[0; 3]; cor::LEDS];
         let mut tela = Tela::NOVA;
@@ -226,26 +229,34 @@ pub unsafe extern "system" fn inicio() -> ! {
                 ExitProcess(0);
             }
             if REFAZER.swap(false, Relaxed) { brilho = true; novo = true; }
+            if monitor::MUDOU.swap(false, Relaxed) {
+                let h = monitor::escolher();
+                if h != alvo { alvo = h; captura = None; tela = Tela::NOVA; assentada = false; }
+            }
             icone::mostrar(luz.modo() == Modo::Tela);
             let parede = icone::parede(); // vale nos dois modos
             if *parede != pintura { pintura = *parede; novo = true; assentada = false; }
-            let modo = if fita.h.is_null() || !TELA_LIGADA.load(Relaxed) { Modo::Apagada } else { luz.modo() };
+            let quer = if fita.h.is_null() || !TELA_LIGADA.load(Relaxed) { Modo::Apagada } else { luz.modo() };
+            monitor::vigiar(quer == Modo::Tela && !alvo.is_null());
+            let modo = if quer == Modo::Tela && !monitor::em_uso() { Modo::Apagada } else { quer };
             if modo != antes {
                 antes = modo; novo = true; assentada = false; tela = Tela::NOVA;
                 if modo != Modo::Tela && captura.take().is_some() { enxuto = false; }
             }
 
             let mut prazo = match modo { Modo::Apagada => SEMPRE, _ => 500 };
+            // sem o monitor: o Windows avisa quando ele volta, e por garantia confere a cada 10 s
+            if quer == Modo::Tela && alvo.is_null() { prazo = 10_000; monitor::MUDOU.store(true, Relaxed); }
             if modo == Modo::Tela {
                 let (estilo, penumbra) = (icone::estilo(), icone::PENUMBRA.load(Relaxed));
                 if ajuste != (icone::MODO.load(Relaxed), penumbra) { ajuste = (icone::MODO.load(Relaxed), penumbra); assentada = false; captura = None; } // reabrir traz a tela inteira de novo, mesmo parada
-                if captura.is_none() { captura = Captura::abrir(); }
+                if captura.is_none() { captura = Captura::abrir(alvo); }
                 // tela parada e cores assentadas: dorme até a imagem mudar
                 let l = match &mut captura { Some(c) => c.ler(if assentada && !novo { 500 } else { 0 }, |im| tela.olhar(im, estilo)), None => Leitura::Caiu };
                 SetWaitableTimer(ritmo, &-QUADRO, 0, null(), null(), 0); // conta a partir da imagem: o envio cabe dentro
                 match l {
                     // bloqueio, UAC, troca de resolução: fica na última cor e refaz
-                    Leitura::Caiu => { captura = None; assentada = false; prazo = 2000; }
+                    Leitura::Caiu => { captura = None; assentada = false; prazo = 2000; monitor::MUDOU.store(true, Relaxed); }
                     _ => {
                         let parada = assentada && matches!(l, Leitura::Igual);
                         if !parada { let (m, chegou) = tela.passo(estilo, penumbra == 1, parede, &mut cores); novo |= m; assentada = chegou; }

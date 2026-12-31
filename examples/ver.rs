@@ -6,8 +6,10 @@ unsafe extern "system" {
     fn GetProcAddress(m: H, n: *const u8) -> H;
 }
 #[path = "../src/captura.rs"] mod captura;
+#[link(name = "user32")] unsafe extern "system" { fn MonitorFromPoint(p: Ponto, f: u32) -> H; }
+#[repr(C)] struct Ponto(i32, i32);
 fn main() {
-    let mut c = unsafe { captura::Captura::abrir() }.expect("não abriu a captura");
+    let mut c = unsafe { captura::Captura::abrir(MonitorFromPoint(Ponto(0, 0), 1)) }.expect("não abriu a captura");
     let (mut t, mut cores) = (cor::Tela::NOVA, [[0; 3]; cor::LEDS]);
     for _ in 0..40 {
         let t0 = std::time::Instant::now();

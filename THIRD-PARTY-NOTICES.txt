@@ -1,0 +1,17 @@
+Bleed - Avisos de terceiros
+===========================
+
+O Bleed em si é distribuído sob a GNU General Public License v3.0
+(arquivo LICENSE).
+
+Só no driver FHubLuz (opcional):
+
+ArduinoHidForWindows: descritor HID LampArray
+  MIT License
+  Copyright (c) Microsoft Corporation
+  https://github.com/microsoft/ArduinoHidForWindows
+
+A licença MIT é compatível com a GPLv3.
+
+Robobloq e Windows pertencem aos seus donos. O Bleed não tem ligação com
+nenhum deles.

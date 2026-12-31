@@ -1,0 +1,6 @@
+/target/
+/dist/
+/driver/obj/
+*.log
+*.bak
+*.zip
